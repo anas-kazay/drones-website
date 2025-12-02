@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Plane, Film, Camera, Home, Shield } from 'lucide-react';
+import i18n from '../../../data/i18n';
+
 
 const ServicesComp = () => {
   const [hoveredCard, setHoveredCard] = useState(null);
@@ -7,45 +9,45 @@ const ServicesComp = () => {
   const services = [
     {
       id: 1,
-      title: 'Drones',
       icon: Plane,
       image: 'https://fly-drones.com/wp-content/uploads/2025/02/services-drones.jpg',
-      link: '/drones/'
+      link: '/drones/',
+      text_path: 'components.servicesComp.services.drones'
     },
     {
       id: 2,
-      title: 'Production audiovisuelle',
       icon: Film,
       image: 'https://fly-drones.com/wp-content/uploads/2025/02/services-production-audiovisuelle.jpg',
-      link: '/production-audiovisuelle/'
+      link: '/production-audiovisuelle/',
+      text_path: 'components.servicesComp.services.production'
     },
     {
       id: 3,
-      title: 'Photographie par drone',
       icon: Camera,
       image: 'https://fly-drones.com/wp-content/uploads/2025/02/services-photographie.jpg',
-      link: '/photographie-par-drone/'
+      link: '/photographie-par-drone/',
+      text_path: 'components.servicesComp.services.photographie'
     },
     {
       id: 4,
-      title: 'Visite virtuelle',
       icon: Home,
       image: 'https://fly-drones.com/wp-content/uploads/2025/02/services-visites-virtuelles.jpg',
-      link: '/visite-virtuelle-360/'
+      link: '/visite-virtuelle-360/',
+      text_path: 'components.servicesComp.services.visite'
     },
     {
       id: 5,
-      title: 'Sécurité par drones',
       icon: Shield,
       image: 'https://fly-drones.com/wp-content/uploads/2025/02/services-securite.jpg',
-      link: '/securite-par-drones/'
+      link: '/securite-par-drones/',
+      text_path: 'components.servicesComp.services.securite'
     }
   ];
 
   return (
-    <div className="w-full bg-gradient-to-b from-gray-900 to-gray-800 py-16 px-4">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+    <div className="w-full bg-white py-16 px-0">
+      <div className="max-w-full mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-0" dir="ltr">
           {services.map((service) => {
             const Icon = service.icon;
             const isHovered = hoveredCard === service.id;
@@ -53,7 +55,7 @@ const ServicesComp = () => {
             return (
               <div
                 key={service.id}
-                className="relative group cursor-pointer overflow-hidden rounded-lg shadow-xl transition-all duration-300 hover:scale-105"
+                className={`relative group cursor-pointer overflow-hidden rounded-none shadow-xl transition-all duration-300 hover:scale-105 mb-8 ${isHovered ? 'z-50' : 'z-0'}`}
                 onMouseEnter={() => setHoveredCard(service.id)}
                 onMouseLeave={() => setHoveredCard(null)}
                 style={{ minHeight: '400px' }}
@@ -90,17 +92,9 @@ const ServicesComp = () => {
                       transform: isHovered ? 'translateY(-5px)' : 'translateY(0)'
                     }}
                   >
-                    {service.title}
+                    {i18n.t(i18n.locale, service.text_path) || service.text_path}
                   </h3>
                   
-                  {/* Link indicator */}
-                  <div 
-                    className="mt-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  >
-                    <span className="text-sm border-b border-white pb-1">
-                      En savoir plus
-                    </span>
-                  </div>
                 </div>
               </div>
             );

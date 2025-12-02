@@ -1,230 +1,161 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useState, useEffect } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+// Use runtime-loaded partners API (similar to Blogs) so logos can be updated without rebuilding
 
-const partnersData = [
-  {
-    href: 'https://visitbenimellalkhenifra.ma',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/Morocco-partner-300x300.png',
-    title: 'Morocco Partner',
-  },
-  {
-    href: 'https://www.benimellalkhenifra.ma',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/Coat_of_arms_of_Morocco987455-277x300.png',
-    title: 'Partner 05',
-  },
-  {
-    href: 'https://www.indh.ma/',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/Coat_of_arms_of_Mbbff-277x300.png',
-    title: 'Partner 03',
-  },
-  {
-    href: 'https://mtaess.gov.ma/ar/',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/Coat_of_arms_of_Morocco-277x300.png',
-    title: 'Partner 01',
-  },
-  {
-    href: 'https://www.visitbenimellal.com/',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2020/08/Beni-Mellal-Khenifra-300x282.png',
-    title: 'Partner 04',
-  },
-  {
-    href: 'https://onmt.com/',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/calm-255-277x300.png',
-    title: 'Partner 02',
-  },
-  {
-    href: 'https://www.benimellalkhenifra.ma',
-    src: 'https://visitbenimellalkhenifra.ma/wp-content/uploads/2025/01/Coat_of_arms_of_Moroccoffsss-277x300.png',
-    title: 'Partner 06',
-  },
-];
+const API_BASE = import.meta.env.VITE_API_BASE || '';
 
-const Partners = () => {
-  const containerRef = useRef(null);
-  const trackRef = useRef(null);
-  const [index, setIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [perView, setPerView] = useState(5);
-  const autoplayDelay = 2000;
-  const transitionMs = 500;
+function normalizePartner(item) {
+  // item is expected to be { file, url, title }
+  return {
+    file: item.file,
+    src: item.url || item.src || '',
+    title: item.title || item.file || 'Partner',
+    slug: item.file ? item.file.replace(/\.[^.]+$/, '') : undefined,
+  };
+}
 
-  // duplicate items so we can loop smoothly
-  const items = [...partnersData, ...partnersData];
+export default function PartnersCarousel() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [partnersData, setPartnersData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const totalPartners = partnersData.length;
+
+  const nextSlide = () => {
+    if (totalPartners === 0) return;
+    setCurrentIndex((prev) => (prev + 1) % totalPartners);
+  };
+
+  const prevSlide = () => {
+    if (totalPartners === 0) return;
+    setCurrentIndex((prev) => (prev - 1 + totalPartners) % totalPartners);
+  };
 
   useEffect(() => {
-    const updatePerView = () => {
-      const w = window.innerWidth;
-      if (w < 640) setPerView(2);
-      else if (w < 1024) setPerView(3);
-      else setPerView(5);
-    };
-    updatePerView();
-    window.addEventListener('resize', updatePerView);
-    return () => window.removeEventListener('resize', updatePerView);
+    if (!isAutoPlaying || totalPartners === 0) return;
+
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % totalPartners);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isAutoPlaying, totalPartners]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    fetch(`${API_BASE}/server/partners_api.php`)
+      .then(async (res) => {
+        const text = await res.text();
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} - ${text.slice(0, 500)}`);
+        }
+
+        if (!contentType.includes('application/json')) {
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            throw new Error('Invalid JSON response (non-JSON content-type). Server response: ' + text.slice(0, 500));
+          }
+        }
+
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          throw new Error('JSON parse error: ' + e.message + '. Server response: ' + text.slice(0, 500));
+        }
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data) ? data.map(normalizePartner) : [];
+        setPartnersData(items);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message || String(err));
+        setLoading(false);
+      });
+
+    return () => { cancelled = true; };
   }, []);
 
-  // autoplay
-  useEffect(() => {
-    if (isPaused) return;
-    const id = setInterval(() => {
-      setIndex((i) => i + 1);
-    }, autoplayDelay);
-    return () => clearInterval(id);
-  }, [isPaused]);
+  const getVisiblePartners = () => {
+    const visible = [];
+    if (totalPartners === 0) return visible;
 
-  // when index advances beyond original length, reset to start seamlessly
-  useEffect(() => {
-    const len = partnersData.length;
-    if (index === len) {
-      // after transition ends, jump back to 0 without transition
-      const t = setTimeout(() => {
-        if (!trackRef.current) return;
-        trackRef.current.style.transition = 'none';
-        setIndex(0);
-        // force reflow then restore transition
-        // eslint-disable-next-line no-unused-expressions
-        trackRef.current && trackRef.current.offsetHeight;
-        trackRef.current.style.transition = `transform ${transitionMs}ms ease`;
-      }, transitionMs + 20);
-      return () => clearTimeout(t);
+    const count = Math.min(5, totalPartners);
+    for (let i = 0; i < count; i++) {
+      const index = (currentIndex + i) % totalPartners;
+      visible.push({ ...partnersData[index], key: `${index}-${i}` });
     }
-    // also handle negative wrap (if user clicks prev past 0)
-    if (index < 0) {
-      const t2 = setTimeout(() => {
-        if (!trackRef.current) return;
-        trackRef.current.style.transition = 'none';
-        setIndex(len - 1);
-        trackRef.current && trackRef.current.offsetHeight;
-        trackRef.current.style.transition = `transform ${transitionMs}ms ease`;
-      }, transitionMs + 20);
-      return () => clearTimeout(t2);
-    }
-  }, [index]);
-
-  const handlePrev = () => {
-    setIndex((i) => i - 1);
-  };
-  const handleNext = () => {
-    setIndex((i) => i + 1);
-  };
-
-  const onMouseEnter = () => setIsPaused(true);
-  const onMouseLeave = () => setIsPaused(false);
-
-  // compute translate
-  const getTransform = () => {
-    if (!containerRef.current) return 'translateX(0px)';
-    const containerW = containerRef.current.clientWidth;
-    const cardW = containerW / perView;
-    return `translateX(-${index * cardW}px)`;
-  };
-
-  // inline styles kept minimal and scoped
-  const styles = {
-  root: { width: '100%', boxSizing: 'border-box', padding: '1rem 0', position: 'relative' },
-  // add horizontal padding so cards don't touch edges
-  viewport: { overflow: 'hidden', width: '100%', padding: '0 2rem', boxSizing: 'border-box' },
-    track: {
-      display: 'flex',
-      gap: '20px',
-      alignItems: 'center',
-      transition: `transform ${transitionMs}ms ease`,
-      willChange: 'transform',
-    },
-    card: {
-      flex: '0 0 auto',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: 'transparent',
-    },
-    img: { maxWidth: '100%', height: 'auto', display: 'block' },
-    navBtn: {
-      background: '#9CA3AF', // gray-400
-      color: '#111827', // gray-900 for contrast
-      border: 'none',
-      padding: '8px',
-      borderRadius: '9999px',
-      cursor: 'pointer',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '44px',
-      width: '44px',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-    },
-    navWrap: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      pointerEvents: 'none',
-    },
-    sideBtn: {
-      position: 'absolute',
-      top: '50%',
-      transform: 'translateY(-50%)',
-      zIndex: 6,
-      pointerEvents: 'auto',
-    },
-    leftBtn: { left: '8px' },
-    rightBtn: { right: '8px' },
+    return visible;
   };
 
   return (
-    <div className="partners-root" style={styles.root}>
-      <div
-        ref={containerRef}
-        className="partners-viewport"
-        style={styles.viewport}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
-      >
-        <div
-          ref={trackRef}
-          className="partners-track"
-          style={{ ...styles.track, transform: getTransform() }}
+    <div className="w-full max-w-6xl mx-auto px-4 py-12 mb-16">
+      
+      <div className="relative">
+        {/* Carousel Container */}
+        <div 
+          className="flex items-center justify-center gap-6 overflow-hidden"
+          onMouseEnter={() => setIsAutoPlaying(false)}
+          onMouseLeave={() => setIsAutoPlaying(true)}
         >
-          {items.map((p, idx) => (
-            <div
-              key={`${p.title}-${idx}`}
-              className="partners-card"
-              style={{
-                ...styles.card,
-                width: containerRef.current ? `${100 / perView}%` : '20%',
-              }}
+          {getVisiblePartners().map((partner) => (
+            <a
+              key={partner.key}
+              href={partner.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-shrink-0 w-[180px] flex items-center justify-center transition-transform duration-300 hover:scale-110 p-0"
             >
-              {p.href ? (
-                <a href={p.href} target="_blank" rel="noopener noreferrer">
-                  <img src={p.src} alt={p.title} title={p.title} style={styles.img} />
-                </a>
-              ) : (
-                <img src={p.src} alt={p.title} title={p.title} style={styles.img} />
-              )}
-            </div>
+              <img
+                src={partner.src}
+                alt={partner.title}
+                className="block w-[180px] h-auto object-contain"
+              />
+            </a>
           ))}
         </div>
+
+        {/* Navigation Buttons */}
+        <button
+          onClick={prevSlide}
+          className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 bg-white rounded-full p-3 shadow-lg hover:bg-gray-100 transition-colors"
+          aria-label="Previous partners"
+        >
+          <ChevronLeft className="w-6 h-6 text-gray-700" />
+        </button>
+        
+        <button
+          onClick={nextSlide}
+          className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 bg-white rounded-full p-3 shadow-lg hover:bg-gray-100 transition-colors"
+          aria-label="Next partners"
+        >
+          <ChevronRight className="w-6 h-6 text-gray-700" />
+        </button>
       </div>
 
-      {/* side positioned navigation buttons */}
-      <div style={styles.navWrap} className="partners-nav">
-        <button
-          aria-label="Previous partner"
-          onClick={handlePrev}
-          style={{ ...styles.navBtn, ...styles.sideBtn, ...styles.leftBtn }}
-        >
-          ‹
-        </button>
-        <button
-          aria-label="Next partner"
-          onClick={handleNext}
-          style={{ ...styles.navBtn, ...styles.sideBtn, ...styles.rightBtn }}
-        >
-          ›
-        </button>
+      {/* Dots Indicator */}
+      <div className="flex justify-center gap-2 mt-8">
+        {partnersData.map((_, index) => (
+          <button
+            key={index}
+            onClick={() => setCurrentIndex(index)}
+            className={`w-2 h-2 rounded-full transition-all ${
+              index === currentIndex 
+                ? 'bg-blue-600 w-8' 
+                : 'bg-gray-300 hover:bg-gray-400'
+            }`}
+            aria-label={`Go to partner ${index + 1}`}
+          />
+        ))}
       </div>
     </div>
   );
-};
-
-export default Partners;
+}

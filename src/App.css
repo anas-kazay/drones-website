@@ -1,0 +1,37 @@
+/* Ornament fixed positioning and transitions */
+.ornament-fixed {
+  /* base: only define the transition and non-interactive behavior; visibility is driven by modifier classes */
+  transition: opacity 260ms cubic-bezier(.2,.9,.2,1), transform 260ms cubic-bezier(.2,.9,.2,1);
+  pointer-events: none;
+}
+
+/* hidden (above + transparent) */
+.ornament-hidden {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+
+/* visible (drops into place) */
+.ornament-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* make sure svg fills available width and doesn't capture pointer events */
+.ornament-fixed svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* small helper so header remains visually above the ornament */
+header {
+  will-change: background-color;
+}
+
+/* Shadow applied to the ornament so the shadow sits below the ornament (not the header) */
+.ornament-shadow {
+  /* subtle downward shadow to match previous header shadow but anchored to the ornament */
+  box-shadow: 0 10px 30px rgba(2,6,23,0.08);
+}

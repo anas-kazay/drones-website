@@ -11,6 +11,16 @@
 	when an element has dir="rtl".
 */
 
+/* Custom site font (OTF placed in public/fonts/font.otf) */
+@font-face {
+	font-family: 'SiteCustom';
+	src: url('/fonts/font.otf') format('opentype');
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+
+
 @font-face {
 	font-family: 'Saudi Sans VF';
 	src: local('Saudi Sans VF'), url('/fonts/SaudiSans-VF.woff2') format('woff2');
@@ -27,6 +37,12 @@
 	font-display: swap;
 }
 
+/* Set the CSS variable Tailwind uses for its sans stack so utilities/base rules prefer the SiteCustom OTF */
+:root {
+	/* Put the custom OTF at the front of the sans stack so it's used site-wide */
+	--font-sans: 'SiteCustom', 'Readex Pro', 'Saudi Sans VF', 'SaudiSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+}
+
 /* Apply Arabic-specific font when the page language is Arabic or direction is RTL */
 html[lang="ar"], html[dir="rtl"], [dir="rtl"] {
 	font-family: 'Saudi Sans VF', 'SaudiSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
@@ -36,4 +52,29 @@ html[lang="ar"], html[dir="rtl"], [dir="rtl"] {
 html[lang="ar"] body, html[dir="rtl"] body {
 	/* increase line-height for Arabic scripts */
 	line-height: 1.8;
+}
+
+/* Make Saudi Sans the default site-wide font. If you prefer it only for Arabic,
+   remove or override this rule and rely on the `html[lang="ar"]` selector above. */
+/* Use SiteCustom as the primary (Latin) site-wide font while preserving Arabic overrides above */
+/* Apply the chosen sans stack globally; Tailwind base often uses var(--font-sans) so this keeps things consistent */
+html, body, #root {
+	font-family: var(--font-sans);
+}
+
+/* Utility/example class using SiteCustom with a suggested weight.
+   Note: the SiteCustom OTF should be used site-wide via var(--font-sans). */
+.readex-pro-main {
+	font-family: 'SiteCustom', sans-serif;
+	font-optical-sizing: auto;
+	/* Choose a weight around 400 as a sensible default */
+	font-weight: 400;
+	font-style: normal;
+}
+
+/* Force the SiteCustom-based sans stack for elements with the utility class and their children.
+	 Using !important to override other rules (Tailwind compiled CSS or component
+	 styles) that might otherwise set a different font-family. */
+.readex-pro-main, .readex-pro-main * {
+	font-family: var(--font-sans) !important;
 }
